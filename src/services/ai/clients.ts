@@ -98,6 +98,7 @@ export function zaiClient(): OpenAI {
 export function hfClient(): OpenAI {
   if (!_hf) {
     const config = loadConfig();
+    if (!config.HF_TOKEN || !config.HF_BASE_URL) throw new Error("Hugging Face is not configured");
     _hf = new OpenAI({
       apiKey: config.HF_TOKEN,
       baseURL: config.HF_BASE_URL,

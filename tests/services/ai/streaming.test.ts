@@ -75,6 +75,29 @@ describe("aiStreamRound", () => {
     expect(result.text).toBe("Fallback");
   });
 
+  test.each([
+    ["HF_TOKEN", false],
+    ["HF_BASE_URL", false],
+    ["HF_MODEL", false],
+    ["HF_FAST_MODEL", true],
+  ] as const)("does not call Hugging Face without %s (fast=%s)", async (missing, fast) => {
+    const original = process.env[missing];
+    const hf = hfClient();
+    const onHfRequest = mock(() => {});
+    setClientResponse(hf, { onCreate: onHfRequest });
+    setClientResponse(zaiClient(), { throw: new Error("503") });
+    delete process.env[missing];
+    try {
+      await expect(
+        aiStreamRound({ messages: [{ role: "user", content: "Hi" }], maxTokens: 10, fast }, {}),
+      ).rejects.toThrow("All 1 AI providers failed");
+      expect(onHfRequest).not.toHaveBeenCalled();
+    } finally {
+      if (original === undefined) delete process.env[missing];
+      else process.env[missing] = original;
+    }
+  });
+
   test("discards partial output and retries original request on provider failure", async () => {
     setClientResponse(zaiClient(), {
       iterator: async function* () {
