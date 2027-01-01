@@ -22,25 +22,31 @@ const ORIGINAL_API_HASH = process.env.MTPROTO_API_HASH;
 
 test("the real mtcute parser decodes attribute entities and uses Telegram UTF-16 offsets", () => {
   const markup = '🙂 <a href="https://example.org/?x=1&amp;y=2">Read &amp; retry</a>';
-  // Other tests replace @mtcute/bun in-process, so only an isolated load proves compatibility.
+  const expected = {
+    text: "🙂 Read & retry",
+    entities: [
+      { _: "messageEntityTextUrl", offset: 3, length: 12, url: "https://example.org/?x=1&y=2" },
+    ],
+  };
+  // Other tests replace @mtcute/bun in-process, so assert against the real adapter in a child.
   const result = Bun.spawnSync({
     cmd: [
       process.execPath,
       "--no-env-file",
       "-e",
-      `import { html } from "@mtcute/bun"; console.log(JSON.stringify(html(${JSON.stringify(markup)})));`,
+      `import { deepStrictEqual } from "node:assert/strict";
+       import { html } from "@mtcute/bun";
+       deepStrictEqual(html(${JSON.stringify(markup)}), ${JSON.stringify(expected)});`,
     ],
+    cwd: import.meta.dir,
     env: { PATH: process.env.PATH ?? "" },
     timeout: 5_000,
   });
-  expect(result.stderr.toString()).toBe("");
-  expect(result.exitCode).toBe(0);
-  expect(JSON.parse(result.stdout.toString())).toEqual({
-    text: "🙂 Read & retry",
-    entities: [
-      { _: "messageEntityTextUrl", offset: 3, length: 12, url: "https://example.org/?x=1&y=2" },
-    ],
-  });
+  expect({
+    code: result.exitCode,
+    signal: result.signalCode,
+    stderr: result.stderr.toString(),
+  }).toEqual({ code: 0, signal: undefined, stderr: "" });
 });
 
 describe("MTProto not configured edge case", () => {
