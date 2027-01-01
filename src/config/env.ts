@@ -18,11 +18,11 @@ export interface EnvConfig {
   ZAI_MODEL: string;
   ZAI_FAST_MODEL: string;
 
-  // AI Fallback — HuggingFace
-  HF_TOKEN: string;
-  HF_BASE_URL: string;
-  HF_MODEL: string;
-  HF_FAST_MODEL: string;
+  // AI fallback — Hugging Face (optional)
+  HF_TOKEN?: string;
+  HF_BASE_URL?: string;
+  HF_MODEL?: string;
+  HF_FAST_MODEL?: string;
 
   // Optional — Groq
   GROQ_API_KEY?: string;
@@ -55,6 +55,10 @@ export function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} environment variable is required`);
   return value;
+}
+
+function optionalEnv(name: string): string | undefined {
+  return process.env[name]?.trim() || undefined;
 }
 
 export function parseChatIdList(value: string | undefined): number[] {
@@ -97,10 +101,10 @@ export function loadConfig(): EnvConfig {
     ZAI_MODEL: requireEnv("ZAI_MODEL"),
     ZAI_FAST_MODEL: requireEnv("ZAI_FAST_MODEL"),
 
-    HF_TOKEN: requireEnv("HF_TOKEN"),
-    HF_BASE_URL: requireEnv("HF_BASE_URL"),
-    HF_MODEL: requireEnv("HF_MODEL"),
-    HF_FAST_MODEL: requireEnv("HF_FAST_MODEL"),
+    HF_TOKEN: optionalEnv("HF_TOKEN"),
+    HF_BASE_URL: optionalEnv("HF_BASE_URL"),
+    HF_MODEL: optionalEnv("HF_MODEL"),
+    HF_FAST_MODEL: optionalEnv("HF_FAST_MODEL"),
 
     GROQ_API_KEY: process.env.GROQ_API_KEY,
     GROQ_MODEL: process.env.GROQ_MODEL,

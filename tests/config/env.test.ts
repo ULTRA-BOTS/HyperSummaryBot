@@ -90,6 +90,14 @@ describe("loadConfig", () => {
     expect(config.ALLOWED_CHAT_IDS).toEqual([-1001, -2]);
   });
 
+  test("loads with no Hugging Face settings", () => {
+    for (const key of keys.filter((key) => key.startsWith("HF_"))) delete process.env[key];
+    const config = loadConfig();
+    expect(config.HF_TOKEN).toBeUndefined();
+    expect(config.HF_MODEL).toBeUndefined();
+    expect(config.HF_FAST_MODEL).toBeUndefined();
+  });
+
   test("defaults to current Claude models and keeps its credential optional", () => {
     const config = loadConfig();
     expect(config.CLAUDE_API_TOKEN).toBeUndefined();
